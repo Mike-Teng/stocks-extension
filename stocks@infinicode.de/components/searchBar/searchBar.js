@@ -104,7 +104,7 @@ var SearchBar = GObject.registerClass({
       icon_size: 18,
       onClick: () => {
         this._mainEventHandler.emit('hide-panel')
-        Util.spawn(['gnome-shell-extension-prefs', 'stocks@infinicode.de'])
+        ExtensionUtils.openPrefs()
       }
     })
 
