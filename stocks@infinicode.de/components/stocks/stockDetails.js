@@ -113,6 +113,19 @@ var StockDetails = GObject.registerClass({
       quoteInformationBox.add_child(postMarketQuoteLabel)
     }
 
+    if (quoteSummary.MarketState === MARKET_STATES.OVERNIGHT) {
+      const overnightQuoteColorStyleClass = getStockColorStyleClass(quoteSummary.OvernightMarketChange)
+
+      quoteInformationBox.add_child(new St.Label({ style_class: 'quote-separation tar', text: ' / ' }))
+
+      const overnightQuoteLabel = new St.Label({
+        style_class: `quote-label post-market ${overnightQuoteColorStyleClass}`,
+        text: `${roundOrDefault(quoteSummary.OvernightMarketPrice)}${quoteSummary.CurrencySymbol ? ` ${quoteSummary.CurrencySymbol}` : ''}*`
+      })
+
+      quoteInformationBox.add_child(overnightQuoteLabel)
+    }
+
     return quoteInformationBox
   }
 
@@ -158,6 +171,13 @@ var StockDetails = GObject.registerClass({
       leftDetailBox.add(this._createDetailItem(
           this._createDetailItemLabel(Translations.STOCKS.CHANGE_POST_MARKET),
           this._createDetailItemValueForChange(quoteSummary.PostMarketChange, quoteSummary.CurrencySymbol, quoteSummary.PostMarketChangePercent)
+      ))
+    }
+
+    if (quoteSummary.MarketState === MARKET_STATES.OVERNIGHT) {
+      leftDetailBox.add(this._createDetailItem(
+          this._createDetailItemLabel(Translations.STOCKS.CHANGE_OVERNIGHT),
+          this._createDetailItemValueForChange(quoteSummary.OvernightMarketChange, quoteSummary.CurrencySymbol, quoteSummary.OvernightMarketChangePercent)
       ))
     }
 
@@ -208,6 +228,13 @@ var StockDetails = GObject.registerClass({
       rightDetailBox.add(this._createDetailItem(
           this._createDetailItemLabel(Translations.STOCKS.TIME_POST_MARKET),
           this._createDetailItemValue((new Date(quoteSummary.PostMarketTimestamp)).toLocaleFormat(Translations.FORMATS.DEFAULT_DATE_TIME))
+      ))
+    }
+
+    if (quoteSummary.MarketState === MARKET_STATES.OVERNIGHT) {
+      rightDetailBox.add(this._createDetailItem(
+          this._createDetailItemLabel(Translations.STOCKS.TIME_OVERNIGHT),
+          this._createDetailItemValue((new Date(quoteSummary.OvernightMarketTimestamp)).toLocaleFormat(Translations.FORMATS.DEFAULT_DATE_TIME))
       ))
     }
 

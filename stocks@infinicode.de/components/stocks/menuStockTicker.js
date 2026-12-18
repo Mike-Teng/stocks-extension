@@ -354,6 +354,13 @@ var MenuStockTicker = GObject.registerClass({
         stockInfoDetails.changePercent = quoteSummary.PostMarketChangePercent
         stockInfoDetails.isOffMarket = true
       }
+
+      if (quoteSummary.MarketState === MARKET_STATES.OVERNIGHT) {
+        stockInfoDetails.price = quoteSummary.OvernightMarketPrice
+        stockInfoDetails.change = quoteSummary.OvernightMarketChange
+        stockInfoDetails.changePercent = quoteSummary.OvernightMarketChangePercent
+        stockInfoDetails.isOffMarket = true
+      }
     }
 
     return stockInfoDetails

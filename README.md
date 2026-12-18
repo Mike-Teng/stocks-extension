@@ -26,7 +26,8 @@ This fork (`v24.2-GS42`) is tested and verified on:
 
 Based on `internetstaff/stocks-extension` (`v24.2-GS42`), this fork includes the following fixes:
 
-- **Fixed Yahoo Finance `HTTP 429 Too Many Requests` (`services/yahooService.js`)**: Replaced the rate-limited Yahoo Finance `query2`/`getcrumb` API with the `tw.stock.yahoo.com` (`FinanceChartService.ApacLibraCharts`) endpoint for quotes and charts, restoring reliable data for both US stocks (e.g. `NVDA`, `QQQ`, `GOOGL`, `AAPL`) and Taiwan stocks (e.g. `0050.TW`, `2330.TW`).
+- **Fixed Yahoo Finance `HTTP 429 Too Many Requests` (`services/yahooService.js`)**: Replaced the rate-limited Yahoo Finance `query2`/`getcrumb` API with `tw.stock.yahoo.com` (`FinanceChartService.ApacLibraCharts`) for Taiwan stocks/indices (e.g. `0050.TW`, `2330.TW`, `^TWII`) and charts, and `finance.yahoo.com` embedded quote data for US stocks (e.g. `NVDA`, `QQQ`, `GOOGL`, `AAPL`) with automatic fallback.
+- **US Overnight (24h / BOATS), Pre-Market & Post-Market Support**: Added `OVERNIGHT` market state handling across the ticker, stock cards, and detail view so US stocks display live Blue Ocean ATS overnight prices (marked with `*` and `Overnight*`) when `Show off-market prices in Ticker` is enabled.
 - **Updated HTTP User-Agent (`helpers/fetch.js`)**: Updated the browser User-Agent string to Chrome 131.
 - **Fixed Preferences Button (`components/searchBar/searchBar.js`)**: Replaced the removed `gnome-shell-extension-prefs` command (which caused `gnome-shell-extension-prefs: Command not found`) with `ExtensionUtils.openPrefs()`.
 

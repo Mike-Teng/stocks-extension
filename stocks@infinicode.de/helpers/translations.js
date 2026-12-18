@@ -51,6 +51,7 @@ var Translations = {
     CHANGE: _('Change'),
     CHANGE_PRE_MARKET: _('Pre Market*'),
     CHANGE_POST_MARKET: _('Post Market*'),
+    CHANGE_OVERNIGHT: _('Overnight*'),
     VOLUME: _('Volume'),
     EXCHANGE: _('Exchange'),
     PREVIOUS_CLOSE: _('Prev. Close'),
@@ -61,8 +62,10 @@ var Translations = {
     TIME: _('Time'),
     TIME_PRE_MARKET: _('Before Hours*'),
     TIME_POST_MARKET: _('After Hours*'),
+    TIME_OVERNIGHT: _('Overnight*'),
     PRE_MARKET: _('Pre Market*'),
     POST_MARKET: _('Post Market*'),
+    OVERNIGHT: _('Overnight*'),
   },
   CHART: {
     RANGES: {

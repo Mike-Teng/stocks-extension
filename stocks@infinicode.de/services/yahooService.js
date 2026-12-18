@@ -7,6 +7,7 @@ const { createQuoteHistoricalFromYahooData } = Me.imports.services.dto.quoteHist
 const { createNewsListFromYahooData } = Me.imports.services.dto.newsList
 
 const TW_YAHOO_CHART_ENDPOINT = 'https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts'
+const YAHOO_QUOTE_PAGE_ENDPOINT = 'https://finance.yahoo.com/quote'
 const RSS_NEWS_ENDPOINT = 'https://feeds.finance.yahoo.com/rss/2.0/headline?s={SYMBOL}&region=US&lang=en-US'
 
 const CURRENCY_SYMBOLS = {
@@ -27,12 +28,144 @@ const toNumberOrNull = value => {
   return Number.isNaN(num) ? null : num
 }
 
+const rawNumberOrNull = field => {
+  if (field && typeof field === 'object' && 'raw' in field) {
+    return toNumberOrNull(field.raw)
+  }
+  return toNumberOrNull(field)
+}
+
+const percentToDecimal = value => (value !== null ? value / 100 : null)
+
+const isTwOrIndexSymbol = symbol => {
+  const upper = (symbol || '').toUpperCase()
+  return upper.endsWith('.TW') || upper.endsWith('.TWO') || upper.startsWith('^')
+}
+
 const buildTwYahooChartUrl = (symbol, type = 'tick') => {
   const encodedSymbols = encodeURIComponent(JSON.stringify([symbol]))
   return `${TW_YAHOO_CHART_ENDPOINT};symbols=${encodedSymbols};type=${type}`
 }
 
-var getQuoteSummary = async ({ symbol }) => {
+const extractYahooPageQuoteItem = (html, symbol) => {
+  if (!html) {
+    return null
+  }
+
+  const targetSymbol = symbol.toUpperCase()
+  const scriptRegex = /<script[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/g
+  let best = null
+  let match
+
+  while ((match = scriptRegex.exec(html)) !== null) {
+    const content = match[1]
+    if (!content || (!content.includes('overnightMarketPrice') && !content.includes('regularMarketPrice'))) {
+      continue
+    }
+
+    try {
+      const outer = JSON.parse(content)
+      if (!outer || typeof outer.body !== 'string') {
+        continue
+      }
+
+      const body = JSON.parse(outer.body)
+      const results = body?.quoteResponse?.result
+      if (!Array.isArray(results)) {
+        continue
+      }
+
+      for (const item of results) {
+        if (item && typeof item === 'object' && (item.symbol || '').toUpperCase() === targetSymbol) {
+          if (!best || ('overnightMarketPrice' in item && !('overnightMarketPrice' in best))) {
+            best = item
+          }
+        }
+      }
+    } catch (e) {
+      // ignore non-quote script blocks
+    }
+  }
+
+  return best
+}
+
+const getUsYahooQuoteSummary = async symbol => {
+  const url = `${YAHOO_QUOTE_PAGE_ENDPOINT}/${encodeURIComponent(symbol)}/`
+  const response = await fetch({ url })
+
+  if (!response.ok) {
+    return null
+  }
+
+  const item = extractYahooPageQuoteItem(response.text(), symbol)
+  if (!item) {
+    return null
+  }
+
+  const regularPrice = rawNumberOrNull(item.regularMarketPrice)
+  const prevClose = rawNumberOrNull(item.regularMarketPreviousClose)
+  let regularChange = rawNumberOrNull(item.regularMarketChange)
+  if (regularChange === null && regularPrice !== null && prevClose !== null) {
+    regularChange = regularPrice - prevClose
+  }
+
+  let regularChangePercent = percentToDecimal(rawNumberOrNull(item.regularMarketChangePercent))
+  if (regularChangePercent === null && regularChange !== null && prevClose) {
+    regularChangePercent = regularChange / prevClose
+  }
+
+  const preMarketPrice = rawNumberOrNull(item.preMarketPrice)
+  const postMarketPrice = rawNumberOrNull(item.postMarketPrice)
+  const overnightMarketPrice = rawNumberOrNull(item.overnightMarketPrice)
+
+  let marketState = item.marketState || 'REGULAR'
+  if (marketState === 'PREPRE' && preMarketPrice !== null) {
+    marketState = 'PRE'
+  } else if (marketState === 'POSTPOST' && postMarketPrice !== null) {
+    marketState = 'POST'
+  }
+
+  const quoteData = {
+    quoteSummary: {
+      result: [
+        {
+          price: {
+            longName: item.longName || item.shortName || symbol,
+            regularMarketTime: rawNumberOrNull(item.regularMarketTime),
+            regularMarketPrice: regularPrice,
+            regularMarketPreviousClose: prevClose,
+            regularMarketChange: regularChange,
+            regularMarketChangePercent: regularChangePercent,
+            regularMarketOpen: rawNumberOrNull(item.regularMarketOpen),
+            regularMarketDayHigh: rawNumberOrNull(item.regularMarketDayHigh),
+            regularMarketDayLow: rawNumberOrNull(item.regularMarketDayLow),
+            regularMarketVolume: rawNumberOrNull(item.regularMarketVolume),
+            currencySymbol: CURRENCY_SYMBOLS[item.currency] || item.currency || '$',
+            exchangeName: item.fullExchangeName || item.exchangeName || '',
+            marketState,
+            preMarketPrice,
+            preMarketChange: rawNumberOrNull(item.preMarketChange),
+            preMarketChangePercent: percentToDecimal(rawNumberOrNull(item.preMarketChangePercent)),
+            preMarketTime: rawNumberOrNull(item.preMarketTime),
+            postMarketPrice,
+            postMarketChange: rawNumberOrNull(item.postMarketChange),
+            postMarketChangePercent: percentToDecimal(rawNumberOrNull(item.postMarketChangePercent)),
+            postMarketTime: rawNumberOrNull(item.postMarketTime),
+            overnightMarketPrice,
+            overnightMarketChange: rawNumberOrNull(item.overnightMarketChange),
+            overnightMarketChangePercent: percentToDecimal(rawNumberOrNull(item.overnightMarketChangePercent)),
+            overnightMarketTime: rawNumberOrNull(item.overnightMarketTime)
+          }
+        }
+      ]
+    }
+  }
+
+  return createQuoteSummaryFromYahooData({ symbol, quoteData })
+}
+
+const getTwYahooQuoteSummary = async symbol => {
   const url = buildTwYahooChartUrl(symbol, 'tick')
   const response = await fetch({ url })
 
@@ -98,6 +231,21 @@ var getQuoteSummary = async ({ symbol }) => {
   }
 
   return createQuoteSummaryFromYahooData({ symbol, quoteData })
+}
+
+var getQuoteSummary = async ({ symbol }) => {
+  if (!isTwOrIndexSymbol(symbol)) {
+    try {
+      const usSummary = await getUsYahooQuoteSummary(symbol)
+      if (usSummary && !usSummary.Error) {
+        return usSummary
+      }
+    } catch (e) {
+      log(`stocks-extension: finance.yahoo.com quote fetch failed for ${symbol}, falling back to tw.stock.yahoo.com: ${e}`)
+    }
+  }
+
+  return getTwYahooQuoteSummary(symbol)
 }
 
 var getHistoricalQuotes = async ({ symbol, range = '1mo', includeTimestamps = true }) => {

@@ -122,6 +122,18 @@ var StockCard = GObject.registerClass({
       quoteInformationPriceBox.add_child(postMarketQuoteLabel)
     }
 
+    if (this.cardItem.MarketState === MARKET_STATES.OVERNIGHT) {
+      const overnightQuoteColorStyleClass = getStockColorStyleClass(this.cardItem.OvernightMarketChange)
+
+      const overnightQuoteLabel = new St.Label({
+        style_class: `quote-label post-market ${overnightQuoteColorStyleClass}`,
+        text: `${roundOrDefault(this.cardItem.OvernightMarketPrice)}${this.cardItem.CurrencySymbol ? ` ${this.cardItem.CurrencySymbol}` : ''}*`
+      })
+
+      quoteInformationPriceBox.add_child(new St.Label({ style_class: 'quote-separation tar', text: ' / ' }))
+      quoteInformationPriceBox.add_child(overnightQuoteLabel)
+    }
+
     if (!this.cardItem.Error) {
       quoteInformationBox.add_child(quoteInformationPriceBox)
       quoteInformationBox.add_child(this._createRegularAdditionalInformationBox())
@@ -132,6 +144,10 @@ var StockCard = GObject.registerClass({
 
       if (this.cardItem.MarketState === MARKET_STATES.POST) {
         quoteInformationBox.add_child(this._createPostMarketAdditionalInformationBox())
+      }
+
+      if (this.cardItem.MarketState === MARKET_STATES.OVERNIGHT) {
+        quoteInformationBox.add_child(this._createOvernightAdditionalInformationBox())
       }
     }
 
@@ -240,6 +256,44 @@ var StockCard = GObject.registerClass({
     const additionalInformationLabel = new St.Label({
       style_class: 'additional-quote-information-label small-text fwb',
       text: `  |  ${Translations.STOCKS.POST_MARKET}  |  ${(new Date(this.cardItem.PostMarketTimestamp)).toLocaleFormat(Translations.FORMATS.DEFAULT_DATE_TIME)}`
+    })
+
+    additionalInformationLabel.get_clutter_text().set_ellipsize(Pango.EllipsizeMode.NONE)
+
+    additionalInformationBox.add_child(quoteChangeLabel)
+    additionalInformationBox.add_child(placeHolder)
+    additionalInformationBox.add_child(quoteChangePercentLabel)
+    additionalInformationBox.add_child(additionalInformationLabel)
+
+    return additionalInformationBox
+  }
+
+  _createOvernightAdditionalInformationBox () {
+    const quoteColorStyleClass = getStockColorStyleClass(this.cardItem.OvernightMarketChange)
+
+    const additionalInformationBox = new St.BoxLayout({
+      style_class: 'info-section-box tar',
+      x_align: Clutter.ActorAlign.END
+    })
+
+    const quoteChangeLabel = new St.Label({
+      style_class: `small-text fwb ${quoteColorStyleClass}`,
+      text: `${roundOrDefault(this.cardItem.OvernightMarketChange)}${this.cardItem.CurrencySymbol ? ` ${this.cardItem.CurrencySymbol}` : ''}`
+    })
+
+    const quoteChangePercentLabel = new St.Label({
+      style_class: `small-text fwb ${quoteColorStyleClass}`,
+      text: `${roundOrDefault(this.cardItem.OvernightMarketChangePercent)} %`
+    })
+
+    const placeHolder = new St.Label({
+      style_class: 'small-text fwb',
+      text: '  |  '
+    })
+
+    const additionalInformationLabel = new St.Label({
+      style_class: 'additional-quote-information-label small-text fwb',
+      text: `  |  ${Translations.STOCKS.OVERNIGHT}  |  ${(new Date(this.cardItem.OvernightMarketTimestamp)).toLocaleFormat(Translations.FORMATS.DEFAULT_DATE_TIME)}`
     })
 
     additionalInformationLabel.get_clutter_text().set_ellipsize(Pango.EllipsizeMode.NONE)

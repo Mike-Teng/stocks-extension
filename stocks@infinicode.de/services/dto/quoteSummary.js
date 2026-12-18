@@ -36,6 +36,11 @@ var QuoteSummary = class QuoteSummary {
     this.PostMarketChangePercent = null
     this.PostMarketTimestamp = null
 
+    this.OvernightMarketPrice = null
+    this.OvernightMarketChange = null
+    this.OvernightMarketChangePercent = null
+    this.OvernightMarketTimestamp = null
+
     this.Error = error
   }
 }
@@ -106,7 +111,9 @@ var createQuoteSummaryFromYahooData = ({ symbol, quoteData, error }) => {
 
       newObject.PreMarketPrice = priceData.preMarketPrice
       newObject.PreMarketChange = priceData.preMarketChange
-      newObject.PreMarketChangePercent = priceData.preMarketChangePercent * 100
+      if (!isNullOrUndefined(priceData.preMarketChangePercent)) {
+        newObject.PreMarketChangePercent = priceData.preMarketChangePercent * 100
+      }
 
       if (priceData.preMarketTime) {
         newObject.PreMarketTimestamp = priceData.preMarketTime * 1000
@@ -114,10 +121,22 @@ var createQuoteSummaryFromYahooData = ({ symbol, quoteData, error }) => {
 
       newObject.PostMarketPrice = priceData.postMarketPrice
       newObject.PostMarketChange = priceData.postMarketChange
-      newObject.PostMarketChangePercent = priceData.postMarketChangePercent * 100
+      if (!isNullOrUndefined(priceData.postMarketChangePercent)) {
+        newObject.PostMarketChangePercent = priceData.postMarketChangePercent * 100
+      }
 
       if (priceData.postMarketTime) {
         newObject.PostMarketTimestamp = priceData.postMarketTime * 1000
+      }
+
+      newObject.OvernightMarketPrice = priceData.overnightMarketPrice
+      newObject.OvernightMarketChange = priceData.overnightMarketChange
+      if (!isNullOrUndefined(priceData.overnightMarketChangePercent)) {
+        newObject.OvernightMarketChangePercent = priceData.overnightMarketChangePercent * 100
+      }
+
+      if (priceData.overnightMarketTime) {
+        newObject.OvernightMarketTimestamp = priceData.overnightMarketTime * 1000
       }
 
       if (newObject.MarketState === MARKET_STATES.PRE && isNullOrUndefined(newObject.PreMarketPrice)) {
@@ -126,6 +145,10 @@ var createQuoteSummaryFromYahooData = ({ symbol, quoteData, error }) => {
 
       if (newObject.MarketState === MARKET_STATES.POST && isNullOrUndefined(newObject.PostMarketPrice)) {
         newObject.MarketState = MARKET_STATES.POST_WITHOUT_DATA
+      }
+
+      if (newObject.MarketState === MARKET_STATES.OVERNIGHT && isNullOrUndefined(newObject.OvernightMarketPrice)) {
+        newObject.MarketState = MARKET_STATES.OVERNIGHT_WITHOUT_DATA
       }
     }
 
